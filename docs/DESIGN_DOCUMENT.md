@@ -265,7 +265,7 @@ Console features taken from ComPort-Zone (an open serial terminal); rani approve
 | CON-14 | Commands are typed on the console's next free line, inside the transcript, and the best suggestion from the history or the known commands shows while typing, without pressing Tab (2026-10-12) | Done | [D-CON-14](#d-con-14-typing-in-the-transcript) |
 | CON-15 | The list of matching commands opens as soon as something is typed, without Tab; Tab or Enter takes the highlighted command (2026-10-13) | Done | [D-CON-2](#d-con-2-autocomplete) |
 | CON-16 | A command sent with no reply expected shows only its `TX` line, which carries the time it was sent; no extra `SYS (sent)` line (rani, 2026-11-04) | Done | [D-CON-16](#d-con-16-no-sent-line) |
-| CON-17 | Scrolling the console up holds the view there while the link status refreshes and new lines arrive; it follows new lines again once scrolled back to the end or when typing (rani, 2026-12-23) | In review | [D-CON-17](#d-con-17-scrolling-up) |
+| CON-17 | Scrolling the console up holds the view there while the link status refreshes and new lines arrive; it follows new lines again once scrolled back to the end or when typing (rani, 2026-12-23) | Done | [D-CON-17](#d-con-17-scrolling-up) |
 
 ### 2.18 Removed and not in v1
 
