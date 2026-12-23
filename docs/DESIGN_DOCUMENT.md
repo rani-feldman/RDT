@@ -265,6 +265,7 @@ Console features taken from ComPort-Zone (an open serial terminal); rani approve
 | CON-14 | Commands are typed on the console's next free line, inside the transcript, and the best suggestion from the history or the known commands shows while typing, without pressing Tab (2026-10-12) | Done | [D-CON-14](#d-con-14-typing-in-the-transcript) |
 | CON-15 | The list of matching commands opens as soon as something is typed, without Tab; Tab or Enter takes the highlighted command (2026-10-13) | Done | [D-CON-2](#d-con-2-autocomplete) |
 | CON-16 | A command sent with no reply expected shows only its `TX` line, which carries the time it was sent; no extra `SYS (sent)` line (rani, 2026-11-04) | Done | [D-CON-16](#d-con-16-no-sent-line) |
+| CON-17 | Scrolling the console up holds the view there while the link status refreshes and new lines arrive; it follows new lines again once scrolled back to the end or when typing (rani, 2026-12-23) | In review | [D-CON-17](#d-con-17-scrolling-up) |
 
 ### 2.18 Removed and not in v1
 
@@ -1467,13 +1468,17 @@ The console panel (`Console` in `rdt/gui/panels.py`) is a terminal in the theme'
 The transcript and the prompt are one editable `QPlainTextEdit`, `Terminal` in `rdt/gui/terminal.py`. Its last block is the prompt; everything before the input's start position is fixed.
 
 - **Typing:** a key that edits the text, or a paste, goes to the end of the prompt line, wherever the cursor was (clicking in the transcript to select and copy still works). Backspace and Left stop at the input's start, and Home goes there. A paste becomes one line. While the link is down nothing can be typed.
-- **New lines:** a reply or note is inserted above the prompt line, so what you are typing stays, and the view follows the prompt while the cursor is on it. Enter turns the typed line into a `TX` line above, and the prompt is free again on the next line.
+- **New lines:** a reply or note is inserted above the prompt line, so what you are typing stays, and the view follows the prompt while it is at the end and the cursor is on the prompt line (`Terminal.following`). Scrolled up, or with text selected, it stays put (CON-17). Enter turns the typed line into a `TX` line above, and the prompt is free again on the next line.
 - **Suggestion while typing:** after every edit the console takes the first suggestion (D-CON-2, history newest first, then known commands) that starts with the typed text, ignoring case, and the terminal paints the rest of it in grey after the cursor. Right (or End) at the end of the line takes it; the list of matches is open at the same time (D-CON-2), and Tab or Enter takes the command highlighted there instead; Esc closes the list, or hides the suggestion when no list is open. On an empty prompt the grey text is a hint ("type a command — ↑ recalls history, → takes the suggestion, Tab lists matches", or "not connected").
 - **Keys:** Up and Down walk the history (D-CON-1); Ctrl+C copies a selection; the console's Ctrl+F, Ctrl+K and zoom shortcuts work as before.
 
 #### D-CON-16 No sent line
 
 A command whose header does not end in `?` expects no reply, so `run_command` returns `None` once it is written. `Console._reply` in `rdt/gui/panels.py` then logs nothing: the command's `TX` line, with its time, already shows that it was sent (rani, 2026-11-04). A failed send still logs an `ERR` line, and a query still logs its `RX` reply or `(no reply)`.
+
+#### D-CON-17 Scrolling up
+
+`MainWindow._show_state` runs every 250 ms and sets the console's prompt each time. Rewriting the prompt moved the view to the end, so `Terminal.set_prompt` now does nothing when the text and colour are unchanged, and a real change keeps the scroll position and any selection. `Terminal` remembers whether the view was last left at the end, so a resize or a new text size does not stop it following new lines.
 
 #### D-CON-12 Keyboard shortcuts
 
@@ -1729,6 +1734,7 @@ The application is built against the simulator. With the firmware's read and wri
 | 2026-11-04 | The shipped default watch list `examples/bench.watch.toml` is empty, and its earlier content is removed from the git history (WSP-9, rani) |
 | 2026-11-04 | The walkthrough video becomes a file of every GitHub release and Help opens the one on the latest release; the release workflow can rebuild a published release from its tag, used to rebuild 1.1.1 without the old watch list (INS-18, rani) |
 | 2026-11-15 | The RUN/STOP key reads RUNNING and STOPPED, the current state, instead of RUN and STOP (LNF-2, rani) |
+| 2026-12-23 | The console holds its place when scrolled up instead of jumping to the end (CON-17), reported by rani |
 
 ## 9. Appendix: binary protocol (planned)
 

@@ -321,6 +321,7 @@ Press **Console** (Ctrl+4). The console is a terminal, dark or light with the th
 - Up and Down walk through the history, which is kept per user and shared with `rdt console`.
 - **Commands** shows the known commands by group, with a filter. Double-click one to put it on the prompt line, fill in its values and press Enter. **Import...**, **Export...** and **Clear** manage the list.
 - **History** shows past commands; double-click or **Send** to send one again.
+- Scroll up to read earlier lines: the view stays there while new ones arrive. Scroll back to the end, or type, to follow them again.
 - Ctrl+F searches the transcript, Ctrl+K clears it, Ctrl+= and Ctrl+- change the text size, **Wrap** wraps long lines, **Timestamps** shows or hides the times.
 - **Log to file** appends every line to a text file until you click it again.
 - Right-click the transcript for **Send break (250 ms)** on a COM port, and to turn a selection into hex or hex back into text.

@@ -37,6 +37,10 @@ class Terminal(QPlainTextEdit):
         self.popup_open = lambda: False  # set by the console: is the completer's list showing?
         self.popup_key = lambda key: False  # set by the console: Tab, Enter or Esc while the list shows
         self._input_start = 0
+        self._at_end = True             # was the view last left at the end?
+        bar = self.verticalScrollBar()
+        bar.valueChanged.connect(self._scrolled)
+        bar.rangeChanged.connect(self._range_changed)
         self._write_prompt("")
 
     # --- the prompt line ---------------------------------------------------------------------
@@ -62,6 +66,11 @@ class Terminal(QPlainTextEdit):
 
     def set_prompt(self, prompt: str, color: str | None = None) -> None:
         """Show ``prompt >`` at the start of the last line, keeping what is typed."""
+        if prompt == self.prompt and (not color or color == self.prompt_color):
+            # The link status refreshes this four times a second: rewriting the same prompt would pull
+            # the view back to the end while you scroll up (rani, 2026-12-23).
+            self.viewport().update()
+            return
         typed = self.text()
         self.prompt = prompt
         if color:
@@ -69,6 +78,13 @@ class Terminal(QPlainTextEdit):
         self._write_prompt(typed)
 
     def _write_prompt(self, typed: str) -> None:
+        """Write the prompt line again. The view stays where it is unless it was at the end, and
+        a selection in the transcript is kept, so a prompt change never takes you away from what
+        you are reading or copying."""
+        follow = self.following()
+        bar = self.verticalScrollBar()
+        value = bar.value()
+        keep = None if self._cursor_in_input() else QTextCursor(self.textCursor())
         doc = self.document()
         cursor = QTextCursor(doc)
         cursor.setPosition(doc.lastBlock().position())
@@ -82,7 +98,16 @@ class Terminal(QPlainTextEdit):
         cursor.insertText("> ", fmt)
         self._input_start = cursor.position()
         cursor.insertText(typed, self._input_format())
-        self._to_end()
+        if keep is not None:
+            self.setTextCursor(keep)
+        else:
+            cursor = self.textCursor()
+            cursor.movePosition(QTextCursor.End)
+            self.setTextCursor(cursor)
+        if follow:
+            self.scroll_to_end()
+        else:
+            bar.setValue(value)
 
     def _input_format(self) -> QTextCharFormat:
         fmt = QTextCharFormat()
@@ -95,6 +120,23 @@ class Terminal(QPlainTextEdit):
         self.setTextCursor(cursor)
         self.ensureCursorVisible()
 
+    def following(self) -> bool:
+        """Whether new lines keep the prompt in view: not while you are scrolled up, nor while
+        the cursor is in the transcript, such as with text selected to copy."""
+        return self._at_end and self._cursor_in_input()
+
+    def _scrolled(self, value: int) -> None:
+        self._at_end = value >= self.verticalScrollBar().maximum()
+
+    def _range_changed(self, _low: int, _high: int) -> None:
+        """A smaller panel or larger text moves the end away without anyone scrolling."""
+        if self.following():
+            self.scroll_to_end()
+
+    def scroll_to_end(self) -> None:
+        bar = self.verticalScrollBar()
+        bar.setValue(bar.maximum())
+
     # --- the transcript ----------------------------------------------------------------------
 
     def insert_above(self) -> QTextCursor:
@@ -106,15 +148,17 @@ class Terminal(QPlainTextEdit):
 
     def done_inserting(self, follow: bool) -> None:
         """After lines were inserted above the prompt: find the input again, and when ``follow``
-        (the cursor was on the prompt line) keep the prompt in view."""
+        (``following()`` before the insert) keep the prompt in view. Scrolled up,
+        the view stays put, as in a terminal: new lines don't pull you down while you read."""
         last = self.document().lastBlock()
         self._input_start = last.position() + len(self.prompt + " " if self.prompt else "") + 2
         if follow:
-            self.ensureCursorVisible()
+            self.scroll_to_end()
 
     def clear_transcript(self) -> None:
         typed = self.text()
         self.document().clear()
+        self._input_start = 0           # the cursor is on the prompt again
         self._write_prompt(typed)
 
     # --- keys --------------------------------------------------------------------------------

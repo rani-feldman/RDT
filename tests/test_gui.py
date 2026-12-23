@@ -452,6 +452,40 @@ def test_keyboard_shortcuts(qtbot, win):
     dlg.close()
 
 
+def test_console_stays_scrolled_up(qtbot, win):
+    """Scrolled up, the console stays where you put it: the link status refreshing the prompt
+    and new lines arriving don't pull it back to the end (rani, 2026-12-23)."""
+    con = win.console
+    win.show()
+    for i in range(200):
+        con.log(f"line {i}")
+    bar = con.output.verticalScrollBar()
+    qtbot.waitUntil(lambda: bar.maximum() > 50, timeout=3000)
+    assert bar.value() == bar.maximum()               # new lines follow while at the end
+    bar.setValue(10)
+    con.set_link_up(False)                            # the status refresh, same prompt
+    con.set_link_up(True)                             # and a changed prompt colour
+    con.log("arrives while you read")
+    assert bar.value() == 10
+    con.output.setFocus()
+    qtbot.keyClick(con.output, Qt.Key_X)              # typing takes you back to the prompt
+    assert bar.value() == bar.maximum() and con.input.text() == "x"
+    con.log("next")
+    assert bar.value() == bar.maximum()
+    con.output.zoomIn(6)                              # larger text moves the end, not you
+    con.log("after zooming")
+    assert bar.value() == bar.maximum()
+    con.output.selectAll()                            # selected text survives a prompt change
+    selected = con.output.textCursor().selectedText()
+    con.set_link_up(False)
+    assert con.output.textCursor().hasSelection() and "line 5" in selected
+    con.clear()
+    con.set_link_up(True)
+    for i in range(200):
+        con.log(f"line {i}")
+    assert bar.maximum() > 50 and bar.value() == bar.maximum()   # follows again after Clear
+
+
 def test_console_transcript(qtbot, win, tmp_path, monkeypatch):
     from PySide6.QtWidgets import QPlainTextEdit
     from rdt.console import hex_to_text, text_to_hex
