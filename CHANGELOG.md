@@ -13,6 +13,8 @@ section. RDT shows this file in **Help > Release notes**.
 
 ### Bug fixes
 
+- The console stays where you scroll it instead of jumping back to the end; scroll back down or type to follow new lines again.
+
 ## 1.1.1 (2026-11-02)
 
 ### New features

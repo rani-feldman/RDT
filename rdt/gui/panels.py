@@ -717,7 +717,7 @@ class Console(QWidget):
         tag_fmt.setForeground(QColor(tag_color))
         stamp = when.strftime("%H:%M:%S.%f")[:-3] + " " if self.timestamps.isChecked() else ""
         head = stamp + tag.ljust(TAG_WIDTH)
-        follow = self.output._cursor_in_input()
+        follow = self.output.following()
         cursor = self.output.insert_above()
         for i, line in enumerate(text.split("\n")):
             if i == 0:
