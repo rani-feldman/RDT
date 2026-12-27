@@ -225,7 +225,7 @@ Connected means the COM port or socket opened; RDT sends nothing to check the de
 
 - A dot: green when the MCU answers and its ELF matches; amber when it is slow or a read timed out in the last minute; red when its ELF does not match or the link is down; grey when not connected, silent or not checked.
 - **Link:** the MCU's reply time (`✓ 38 ms`), timeouts in the last minute, `⚠ memory: no reply · retried every 10 s`, `silent: not answering`, `port open · memory off (console only)`, `link down` or `not connected`.
-- **ELF:** `✓ main.elf` when the ELF matches the firmware, `✗ main.elf does not match`, `? main.elf: not read` or `main.elf: not checked`.
+- **ELF:** `✓ main.elf` when the ELF matches the firmware, `✗ main.elf does not match`, `? main.elf: not read` or `main.elf: not checked`; `✗ main.elf not found` when the file is not at its path.
 
 Right-click a card for **Check ELF again**, **MCUs and ELF files...** and **Open in the memory view**.
 
@@ -566,6 +566,7 @@ Turn on `-vv` on the command line to see every command RDT sends and every reply
 | Every read times out | The firmware does not answer the read command as written, or the link settings are wrong | Check the profile's read template and terminator; try the command by hand in the console; use **Test read** in the profile editor; type `SYST:ERR?` to read the firmware's error |
 | Amber `memory: no reply` on an MCU card | Three reads in a row got no reply: the firmware has no memory commands, or the board hung | With operational firmware, turn off **Target > Memory access**; otherwise check the board is running. RDT tries one read every 10 seconds |
 | `Link down` after unplugging | The COM port disappeared | Plug it back; RDT reconnects by itself |
+| `ELF file not found for <MCU>` | The ELF (.axf) is not at the path set in Target > MCUs and ELF files | Connect still works and the console can be used; that MCU's reads and writes are refused. Fix the path with **Load ELF...**, or put the file back: RDT picks it up by itself |
 | `ELF does not match the firmware` | The device runs another build than the ELF | Load the matching ELF or flash the matching firmware, then **Check again** |
 | `outside the MCU's known memory` | The address is in no ELF section or listed range | Add the bank or register block to the memory map, if the firmware allows reading it |
 | `read-only` | The item, the workspace default or the section (code, constants) is read-only | Change the item's settings, or turn off **All items read-only** |

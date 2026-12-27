@@ -112,6 +112,7 @@ Each requirement links to its design section.
 | SYM-6 | Loading a large ELF is fast after the first time | Done | [D-SYM-6](#d-sym-6-symbol-cache) |
 | SYM-7 | When an ELF is rebuilt, RDT reloads it and finds every watched item again by name (2026-10-05) | Done | [D-SYM-7](#d-sym-7-elf-rebuild-detection) |
 | SYM-8 | Check on connect that each ELF matches the firmware running on its MCU, and check again when the link or the MCU comes back, by the GNU build ID when the firmware has one, else by a sample of the flash image (the per-MCU identity variable was removed by rani on 2026-10-15). Show the result in the GUI, with the mismatch on the red error bar (GUI-10) while an MCU does not match, and refuse reads and writes to an MCU that does not match (2026-10-12, updated 2026-10-14 and 2026-10-15) | Done | [D-SYM-8](#d-sym-8-build-identity-check) |
+| SYM-9 | An ELF that can't be read, such as one not found at its path, doesn't stop Connect, so the console still works: that MCU's reads and writes are refused, the red error bar and its card say the ELF is not found, the other MCUs work as usual, and the ELF is picked up when the file appears (rani, 2026-12-27) | In review | [D-SYM-9](#d-sym-9-missing-elf) |
 
 ### 2.6 Memory access
 
@@ -745,6 +746,16 @@ RDT compares bytes that differ between firmware builds, read from the device and
 - **Shown:** after Connect, the GUI status bar says `ELF matches the firmware`, `ELF does NOT match the firmware` or `ELF not checked (nothing to compare)`, one per MCU when there are several (`identity_summary` in `rdt/gui/app.py`). The console logs every result, unchecked ones too. A build-ID mismatch shows the two hashes as `readelf -n` prints them, skipping the 16-byte note header that every build shares. On the CLI, a mismatch is a warning on stderr, `rdt info` prints each MCU's result, and `rdt watch` prints a `#` line when a rebuilt ELF does not match.
 - **Recommended setup:** link with `-Wl,--build-id` and keep `.note.gnu.build-id` in flash after `.isr_vector`, so every build is checked by its build ID instead of a flash sample (example `sim/examples/firmware/link_build_id.ld`; steps in `docs/use-your-own-elf.md`).
 - **Editing:** nothing to set: the GUI's MCU dialog has no identity column since 2026-10-15, and the examples are checked by their flash sample or build ID.
+
+#### D-SYM-9 Missing ELF
+
+Before this, an ELF that could not be read stopped the whole target from loading, so Connect failed and the console could not be used (rani, 2026-12-27).
+
+- **Loading:** `Mcu._load(strict=False)` in `rdt/target.py` catches the `ConfigError` from `load_elf_sections` on the first load, leaves `elf` as None and keeps the reason in `Mcu.elf_error`. A reload after a rebuild stays strict, so a half-written file keeps the old ELF (D-SYM-7).
+- **Refused:** `Target._check` raises `ElfMissing` (an `ImageMismatch`) for any read or write to that MCU, before the memory map, which then holds only the listed ranges. `--allow-mismatch` does not override it: there is no ELF to read symbols or check the firmware with. Nothing is sent to that MCU, so it is never marked silent.
+- **Identity:** `check_identity` gives the status `missing` with the reason, without reading anything.
+- **Shown:** the error bar (D-GUI-10) says `⚠ ELF file not found for <MCU>; its reads and writes are refused, the console still works`, with **Load ELF...**; the MCU card's ELF line shows `✗ name.elf not found` (before connecting too) or `✗ name.elf can't be read`; `rdt info` shows `ELF not read: <reason>` and `identity: missing`.
+- **File turns up:** the ELF watch (D-SYM-7) sees the new file and reloads it, which clears `elf_error`, and the ELF is then checked against the firmware.
 
 ### 4.6 Memory access
 
@@ -1735,6 +1746,7 @@ The application is built against the simulator. With the firmware's read and wri
 | 2026-11-04 | The walkthrough video becomes a file of every GitHub release and Help opens the one on the latest release; the release workflow can rebuild a published release from its tag, used to rebuild 1.1.1 without the old watch list (INS-18, rani) |
 | 2026-11-15 | The RUN/STOP key reads RUNNING and STOPPED, the current state, instead of RUN and STOP (LNF-2, rani) |
 | 2026-12-23 | The console holds its place when scrolled up instead of jumping to the end (CON-17), reported by rani |
+| 2026-12-27 | An ELF that can't be read no longer stops Connect: the console works and only that MCU's reads and writes are refused (SYM-9), reported by rani |
 
 ## 9. Appendix: binary protocol (planned)
 

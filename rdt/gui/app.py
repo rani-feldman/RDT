@@ -421,9 +421,16 @@ class ErrorBanner(QToolBar):
     def show_mismatch(self, results) -> None:
         """Show the MCUs whose ELF does not match, or drop that line when none."""
         bad = [r for r in results if r.status == "mismatch"]
-        self.mismatch = ("\u26a0 ELF does not match the firmware on " + ", ".join(r.mcu for r in bad) +
-                         "; reads and writes to it are refused") if bad else ""
-        self.setToolTip("\n".join(r.detail for r in bad))
+        missing = [r for r in results if r.status == "missing"]
+        lines = []
+        if bad:
+            lines.append("\u26a0 ELF does not match the firmware on " + ", ".join(r.mcu for r in bad) +
+                         "; reads and writes to it are refused")
+        if missing:
+            lines.append("\u26a0 ELF file not found for " + ", ".join(r.mcu for r in missing) +
+                         "; its reads and writes are refused, the console still works")
+        self.mismatch = "\n".join(lines)
+        self.setToolTip("\n".join(r.detail for r in bad + missing))
         self._update()
 
     def show_error(self, msg: str) -> None:
@@ -475,6 +482,7 @@ LINK_TIPS = {   # the connect button's tooltip for each link state (LNK-9)
 
 IDENTITY_WORDS = {"match": "ELF matches the firmware", "mismatch": "ELF does NOT match the firmware",
                   "unchecked": "ELF not checked (nothing to compare)",
+                  "missing": "ELF file not found",
                   "unread": "ELF identity could not be read"}
 
 
@@ -1346,7 +1354,7 @@ class MainWindow(QMainWindow):
         (see _show_mismatch). There is no way around a mismatch in the GUI: load the matching ELF."""
         self._shown_identities = {id(r) for r in results}
         for r in results:
-            self.console.log(str(r), "error" if r.status == "mismatch" else "note")
+            self.console.log(str(r), "error" if r.status in ("mismatch", "missing") else "note")
         self.banner.show_mismatch(results)
 
     def check_identity(self, mcus: list[str] | None = None) -> None:
@@ -1443,7 +1451,7 @@ class MainWindow(QMainWindow):
             return
         results = [m.identity for m in t.mcus.values() if m.identity is not None]
         self.banner.show_mismatch(results)
-        if any(r.status == "mismatch" and id(r) not in self._shown_identities for r in results):
+        if any(r.status in ("mismatch", "missing") and id(r) not in self._shown_identities for r in results):
             self.show_identity(results)   # found by a check run before a poll, not by this window
 
     def _check_elfs(self) -> None:

@@ -50,6 +50,8 @@ def elf_health(t: Target | None, cfg: McuConfig, up: bool) -> tuple[str, str]:
     name = cfg.elf.name if cfg.elf else ""
     if not cfg.elf:
         return GREY, "no ELF"
+    if not cfg.elf.is_file():   # the console still works; this MCU's memory doesn't
+        return RED, f"✗ {name} not found"
     if t is None or not up or cfg.name not in t.mcus:   # a link from another workspace (H4)
         return GREY, name
     ident = t.mcu(cfg.name).identity
@@ -59,6 +61,8 @@ def elf_health(t: Target | None, cfg: McuConfig, up: bool) -> tuple[str, str]:
         return OK, f"✓ {name}"
     if ident.status == "mismatch":
         return RED, f"✗ {name} does not match"
+    if ident.status == "missing":
+        return RED, f"✗ {name} can't be read"
     if ident.status == "unread":
         return GREY, f"? {name}: not read"
     return GREY, f"{name}: not checked"
