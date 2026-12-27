@@ -330,7 +330,7 @@ The console can be used while polling runs. Sending is disabled unless the link 
 
 ### Layout, themes and settings
 
-- **Panels:** the **Watch**, **Scope**, **Memory** and **Console** buttons (Ctrl+1 to Ctrl+4) show or hide their panels. Drag a panel's title bar to dock it elsewhere, stack it as a tab or float it. **View > Show or hide Target** shows or hides the MCU cards. The layout is saved when you close RDT; **View > Save layout** (Ctrl+Shift+S) saves it at once and **View > Reset layout** puts every panel back.
+- **Panels:** the **Target**, **Watch**, **Scope**, **Memory** and **Console** buttons (Ctrl+5, then Ctrl+1 to Ctrl+4) show or hide their panels; Target is the MCU cards. Drag a panel's title bar to dock it elsewhere, stack it as a tab or float it. The layout is saved when you close RDT; **View > Save layout** (Ctrl+Shift+S) saves it at once and **View > Reset layout** puts every panel back.
 - **View > Theme:** System, Light, Dark, Studio dark, Islands, Instrument or Light pro. In Studio dark the panel buttons become an icon strip down the left edge.
 - **View > Density:** Compact rows or Comfortable rows.
 
@@ -362,6 +362,7 @@ The theme, density, console text size, memory view format and layout are kept pe
 | Ctrl+M | Memory access on or off |
 | Ctrl+T | Statistics columns |
 | Ctrl+1 to Ctrl+4 | Show or hide Watch, Scope, Memory, Console |
+| Ctrl+5 | Show or hide Target (the MCU cards) |
 | Ctrl+Shift+T | New watch tab |
 | Ctrl+PgDown / Ctrl+PgUp | Next / previous watch tab |
 | Delete | Remove the selected items |

@@ -319,12 +319,16 @@ class ConnectionBar(QToolBar):
         return ConnectionConfig(kind, f"{host}:{self.port.value()}")
 
 
-PANELS = {"watch": "&Watch", "scope": "&Scope", "memory": "&Memory", "console": "&Console"}
-PANEL_DOCK = {"scope": "Chart", "memory": "Memory", "console": "Console"}   # Watch is the central watch tabs
+# Target (the MCU cards) has its own button like the others and comes first (rani, 2026-12-27). It
+# takes Ctrl+5 so the shortcuts the others have had since GUI-14 stay as they were.
+PANELS = {"target": "&Target", "watch": "&Watch", "scope": "&Scope", "memory": "&Memory", "console": "&Console"}
+PANEL_KEY = {"target": "Ctrl+5", "watch": "Ctrl+1", "scope": "Ctrl+2", "memory": "Ctrl+3", "console": "Ctrl+4"}
+PANEL_DOCK = {"scope": "Chart", "memory": "Memory", "console": "Console",
+              "target": "Target"}   # Watch is the central watch tabs
 
 
 class ModeBar(QToolBar):
-    """The panel buttons at the left of the toolbar: Watch, Scope, Memory, Console. Each one shows
+    """The panel buttons at the left of the toolbar: Target, Watch, Scope, Memory, Console. Each one shows
     or hides its own panel (GUI-14)."""
 
     def __init__(self, main):
@@ -342,7 +346,7 @@ class ModeBar(QToolBar):
             b.setProperty("icon_kind", name)
             b.setCheckable(True)
             b.setAutoRaise(False)
-            b.setToolTip(f"Show or hide the {b.text()} panel (Ctrl+{k})")
+            b.setToolTip(f"Show or hide the {b.text()} panel ({PANEL_KEY[name]})")
             b.setObjectName("first" if k == 1 else "last" if k == len(PANELS) else "mid")
             b.clicked.connect(lambda _=False, n=name: main.toggle_panel(n))
             row.addWidget(b)
@@ -664,11 +668,8 @@ class MainWindow(QMainWindow):
         self.read_only_action = action(m, "All items &read-only", self.set_read_only)
         self.read_only_action.setCheckable(True)
         m = self.menu_bar.addMenu("&View")
-        for k, (name, text) in enumerate(PANELS.items(), start=1):
-            action(m, f"Show or hide {text}", lambda _=False, n=name: self.toggle_panel(n), f"Ctrl+{k}")
-        target = self.docks["Target"].toggleViewAction()
-        target.setText("Show or hide Target")   # worded like the panel entries above (rani, 2026-12-27)
-        m.addAction(target)
+        for name, text in PANELS.items():
+            action(m, f"Show or hide {text}", lambda _=False, n=name: self.toggle_panel(n), PANEL_KEY[name])
         action(m, "&Save layout", self.save_layout, "Ctrl+Shift+S")
         action(m, "Reset layout", self.reset_layout)
         m.addSeparator()

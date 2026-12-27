@@ -252,7 +252,7 @@ def flash_color() -> QColor:
 
 def line_icon(kind: str, color: str, size: int = 20) -> QIcon:
     """A small line-drawn icon for the icon buttons (LNF-3): watch, scope, memory, console,
-    refresh, csv, gear, chart, remove."""
+    target (a chip, for the MCU cards), refresh, csv, gear, chart, remove."""
     pm = QPixmap(size * 2, size * 2)
     pm.fill(Qt.transparent)
     q = QPainter(pm)
@@ -280,6 +280,13 @@ def line_icon(kind: str, color: str, size: int = 20) -> QIcon:
         q.drawLine(QPointF(4, 7), QPointF(9, 11))
         q.drawLine(QPointF(9, 11), QPointF(4, 15))
         q.drawLine(QPointF(11, 16), QPointF(18, 16))
+    elif kind == "target":
+        q.drawRect(QRectF(6, 6, 10, 10))
+        for p in (8.5, 11, 13.5):
+            q.drawLine(QPointF(p, 3), QPointF(p, 6))
+            q.drawLine(QPointF(p, 16), QPointF(p, 19))
+            q.drawLine(QPointF(3, p), QPointF(6, p))
+            q.drawLine(QPointF(16, p), QPointF(19, p))
     elif kind == "refresh":
         q.drawArc(QRectF(4, 4, 14, 14), 30 * 16, 290 * 16)
         q.drawLine(QPointF(17, 4), QPointF(17.5, 9))

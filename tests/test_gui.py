@@ -1267,7 +1267,13 @@ def test_panel_buttons(qtbot, win):
     assert win.docks["Chart"].isHidden() and not btn["scope"].isChecked()
     assert win.docks["Target"].isVisible() and win.watch_tabs.isVisible()
     view = next(a.menu() for a in win.menu_bar.actions() if a.text() == "&View")
-    assert "Show or hide Target" in [a.text() for a in view.actions()]   # worded like the panel entries
+    target = next(a for a in view.actions() if a.text() == "Show or hide &Target")   # worded like the panel entries
+    assert target.shortcut().toString() == "Ctrl+5" and view.actions()[0] is target   # first, as rani asked
+    assert list(btn) == ["target", "watch", "scope", "memory", "console"]
+    btn["target"].click()                      # the Target button hides and shows the MCU cards
+    assert win.docks["Target"].isHidden() and not btn["target"].isChecked()
+    target.trigger()
+    qtbot.waitUntil(lambda: win.docks["Target"].isVisible() and btn["target"].isChecked())
     btn["scope"].click()
     qtbot.waitUntil(lambda: not win.docks["Chart"].isHidden() and btn["scope"].isChecked())
     btn["watch"].click()

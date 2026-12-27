@@ -9,6 +9,8 @@ section. RDT shows this file in **Help > Release notes**.
 
 ### New features
 
+- A Target button before Watch, Scope, Memory and Console (and Ctrl+5) shows or hides the MCU cards.
+
 ### Bug fixes
 
 - Connect works when an MCU's ELF (.axf) file is not found, so you can still use the console; that MCU's reads and writes are refused and the red error bar says its ELF is missing.
