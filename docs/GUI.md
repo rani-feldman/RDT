@@ -32,11 +32,11 @@ Started with no file, `rdt-gui` reopens the workspace you last opened or saved. 
 
 The five buttons at the left of the toolbar each show or hide one panel (also **View > Show or hide Watch** and so on, Ctrl+1 to Ctrl+5):
 
+- **Target** (Ctrl+5): the MCU cards.
 - **Watch** (Ctrl+1): the watch tabs.
 - **Scope** (Ctrl+2): the chart.
 - **Memory** (Ctrl+3): the memory view.
 - **Console** (Ctrl+4): the SCPI console.
-- **Target** (Ctrl+5): the MCU cards.
 
 A button is pressed while its panel is shown. A panel that sits behind another tab comes to the front when you press its button, and is hidden by the next press. Every panel can be moved (drag its title bar to dock it elsewhere, stack it as a tab or float it) and resized (drag the edge between panels).
 
