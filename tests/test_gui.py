@@ -1267,7 +1267,8 @@ def test_panel_buttons(qtbot, win):
     assert win.docks["Chart"].isHidden() and not btn["scope"].isChecked()
     assert win.docks["Target"].isVisible() and win.watch_tabs.isVisible()
     view = next(a.menu() for a in win.menu_bar.actions() if a.text() == "&View")
-    assert "Show or hide Target" in [a.text() for a in view.actions()]   # worded like the panel entries
+    target = next(a for a in view.actions() if a.text() == "Show or hide Target")   # worded like the panel entries
+    assert target.shortcut().toString() == "Ctrl+5"
     btn["scope"].click()
     qtbot.waitUntil(lambda: not win.docks["Chart"].isHidden() and btn["scope"].isChecked())
     btn["watch"].click()

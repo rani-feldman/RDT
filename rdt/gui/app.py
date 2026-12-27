@@ -668,6 +668,7 @@ class MainWindow(QMainWindow):
             action(m, f"Show or hide {text}", lambda _=False, n=name: self.toggle_panel(n), f"Ctrl+{k}")
         target = self.docks["Target"].toggleViewAction()
         target.setText("Show or hide Target")   # worded like the panel entries above (rani, 2026-12-27)
+        target.setShortcut("Ctrl+5")             # after their Ctrl+1 to Ctrl+4 (rani, 2026-12-27)
         m.addAction(target)
         action(m, "&Save layout", self.save_layout, "Ctrl+Shift+S")
         action(m, "Reset layout", self.reset_layout)

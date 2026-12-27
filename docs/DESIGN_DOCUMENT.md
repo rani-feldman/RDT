@@ -1064,7 +1064,7 @@ rani chose layout C from the mockups on 2026-10-14 (thread "UI improvement ideas
 - **Watch** is the watch tabs (the central area), **Scope** the chart, **Memory** the memory view and **Console** the console.
 - A button is pressed while its panel is shown. If the panel is behind another tab, the first press brings it to the front and the next press hides it (`_in_front`).
 - The panels start with the **Target** cards on the left, the watch tabs in the middle, and Chart, Console and Memory tabbed below. Every panel can be dragged to dock elsewhere, stacked as a tab, floated or resized.
-- **View > Show or hide Target** shows or hides the MCU cards (named **View > Target** until rani asked on 2026-12-27 for the same wording as the entries above it).
+- **View > Show or hide Target** (Ctrl+5, rani asked 2026-12-27) shows or hides the MCU cards (named **View > Target** until rani asked on 2026-12-27 for the same wording as the entries above it).
 - **View > Save layout** (Ctrl+Shift+S) saves the layout at once. It is also saved on every button press and when RDT closes: `QMainWindow.saveState` as `session/layout` in `ui.toml`, and whether the watch tabs are shown as `session/watch_shown`. Both are state, so they are never exported (D-WSP-5).
 - **View > Reset layout** shows every panel again, where they start.
 
