@@ -24,6 +24,11 @@ class ImageMismatch(WriteRefused):
     until the right ELF is loaded or the user allows access anyway."""
 
 
+class ElfMissing(ImageMismatch):
+    """The ELF named for the MCU can't be read, such as when the file is not found. The link still
+    opens so the console works, but the MCU's reads and writes are refused."""
+
+
 class LinkError(RdtError):
     """The transport could not be opened, or it broke while in use."""
 

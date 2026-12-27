@@ -283,7 +283,7 @@ def cmd_info(t: Target, args, out) -> int:
     print(f"Profile:       {t.profile.name}", file=out)
     print(f"Max response:  {t.max_response} bytes", file=out)
     for m in t.mcus.values():
-        elf = m.elf.path.name if m.elf else "no ELF"
+        elf = m.elf.path.name if m.elf else (f"ELF not read: {m.elf_error}" if m.elf_error else "no ELF")
         print(f"MCU {m.id} {m.name} ({elf}, {m.byte_order} endian)", file=out)
         if m.identity is not None:
             print(f"    identity: {m.identity.status}, {m.identity.detail}", file=out)
@@ -1053,6 +1053,9 @@ def main(argv: list[str] | None = None, out=None) -> int:
                     target.allow_mismatch(m)
                 print(f"rdt: warning: {m.identity}" +
                       ("" if args.allow_mismatch else "; reads and writes to it are refused (--allow-mismatch to access it anyway)"),
+                      file=sys.stderr)
+            elif m.identity is not None and m.identity.status == "missing":
+                print(f"rdt: warning: {m.identity}; reads and writes to it are refused, console commands still work",
                       file=sys.stderr)
         try:
             return COMMANDS[args.cmd](target, args, out)

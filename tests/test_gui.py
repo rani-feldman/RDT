@@ -978,6 +978,19 @@ def test_elf_identity(qtbot, win, tmp_path, monkeypatch):
     qtbot.waitUntil(win.banner.isHidden, timeout=3000)   # "Disconnected" clears the write error
 
 
+def test_missing_elf_still_connects(qtbot, win, tmp_path):
+    """An ELF that is not found doesn't stop Connect, so the console works; the error bar and the
+    MCU's card say the ELF is missing (rani, 2026-12-27)."""
+    win.ws.config.mcus[1].elf = tmp_path / "gone.elf"
+    connect(qtbot, win)
+    qtbot.waitUntil(lambda: "ELF file not found for motorctl" in win.banner.text.text(), timeout=3000)
+    assert "console still works" in win.banner.text.text()
+    qtbot.waitUntil(lambda: "\u2717 gone.elf" in card(win, "motorctl").elf.text(), timeout=3000)
+    assert "\u2713 main.elf" in card(win, "main").elf.text()
+    win.console.send("*IDN?")
+    qtbot.waitUntil(lambda: "SIM" in win.console.output.toPlainText().upper(), timeout=5000)
+
+
 def test_error_bar(qtbot, win):
     """Errors show in the bar under the toolbar, not in the status bar; closing it or a later
     successful action clears them."""

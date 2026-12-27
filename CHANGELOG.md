@@ -11,6 +11,8 @@ section. RDT shows this file in **Help > Release notes**.
 
 ### Bug fixes
 
+- Connect works when an MCU's ELF (.axf) file is not found, so you can still use the console; that MCU's reads and writes are refused and the red error bar says its ELF is missing.
+
 ## 1.1.2 (2026-12-23)
 
 ### New features

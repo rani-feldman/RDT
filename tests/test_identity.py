@@ -1,6 +1,7 @@
 """SYM-8: on connect, each MCU's ELF is compared with the firmware it runs."""
 
 import io
+import os
 import shutil
 import time
 from pathlib import Path
@@ -8,7 +9,7 @@ from pathlib import Path
 import pytest
 from host_helpers import FIRMWARE, Relay, make_target
 
-from rdt import ImageMismatch, LinkState, McuConfig, WriteRefused
+from rdt import ElfMissing, ImageMismatch, LinkState, McuConfig, WriteRefused
 from rdt.cli import main
 from rdt.memmap import build_id_note, elf_bytes, flash_samples
 from sim import Simulator, TransportConfig, load_config
@@ -267,3 +268,41 @@ def test_cli(sim, tmp_path, capsys):
     out = io.StringIO()
     assert main(["-t", str(target), "--tcp", address, "--allow-mismatch", "write", "main:gains[0]", "5"], out=out) == 0
     assert "confirmed by read-back" in out.getvalue()
+
+
+def test_missing_elf_still_connects_for_the_console(sim, tmp_path):
+    """An ELF that is not found doesn't stop Connect: the console works, the other MCUs work, and
+    that MCU's reads and writes are refused (rani, 2026-12-27)."""
+    gone = tmp_path / "motorctl.elf"
+    cfgs = [McuConfig(0, "main", FIRMWARE / "main.elf"), McuConfig(1, "motorctl", gone)]
+    with make_target("tcp", sim.tcp_address, mcus=cfgs) as t:
+        m = t.mcus["motorctl"]
+        assert m.elf is None and "cannot read ELF" in m.elf_error
+        assert m.identity.status == "missing"
+        assert t.mcus["main"].identity.status == "match"
+        assert t.command("*IDN?") is not None                   # the console still works
+        with pytest.raises(ElfMissing, match="console commands still work"):
+            t.read("motorctl", 0x20000084, 4)
+        with pytest.raises(ElfMissing):
+            t.write("motorctl", 0x20000084, b"\0\0\0\0")
+        assert t.read_value("main:gains[0]") == 10              # the other MCU is not blocked
+        # The file turns up: it is picked up like a rebuilt ELF, and the MCU works again.
+        shutil.copy(FIRMWARE / "motorctl.elf", gone)
+        old = time.time() - 5
+        os.utime(gone, (old, old))
+        assert m.elf_changed() and m.reload()
+        assert m.elf_error is None
+        t.check_identity("motorctl")
+        assert m.identity.status == "match"
+        t.read("motorctl", 0x20000084, 4)
+
+
+def test_cli_info_with_missing_elf(sim, tmp_path, capsys):
+    target = tmp_path / "t.toml"
+    target.write_text(EXAMPLE_TARGET.read_text().replace("motorctl.elf", "gone.elf")
+                      .replace('"../', f'"{ROOT.as_posix()}/'), encoding="utf-8")
+    out = io.StringIO()
+    rc = main(["-t", str(target), "--tcp", "%s:%d" % tuple(sim.tcp_address), "info"], out=out)
+    assert rc == 0
+    assert "ELF not read" in out.getvalue() and "identity: missing" in out.getvalue()
+    assert "console commands still work" in capsys.readouterr().err

@@ -23,7 +23,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .errors import AccessRefused, ConfigError, ImageMismatch, MemoryOff, RdtError, SymbolError, WriteRefused
+from .errors import AccessRefused, ConfigError, ElfMissing, ImageMismatch, MemoryOff, RdtError, SymbolError, WriteRefused
 from .memmap import ElfInfo, MemoryMap, build_id_note, elf_bytes, flash_samples, load_elf_sections
 from .profile import Profile, Range, load_memory_file
 from .session import LinkState, Session
@@ -92,7 +92,8 @@ class Identity:
     """The result of checking that an MCU's ELF matches the firmware it runs (SYM-8)."""
 
     mcu: str
-    status: str        # match, mismatch, unchecked (nothing to compare) or unread (no answer)
+    status: str        # match, mismatch, missing (ELF can't be read), unchecked (nothing to compare)
+                       # or unread (no answer)
     detail: str
 
     def __str__(self) -> str:
@@ -183,11 +184,24 @@ class Mcu:
         self.identity: Identity | None = None     # set by Target.check_identity
         self.allow_mismatch = False               # the user chose to write despite a mismatch
         self.identity_stale = False               # the link or MCU came back: check again before writing
-        self._load()
+        self.elf_error: str | None = None         # why the ELF named in the config could not be read
+        self._load(strict=False)
 
-    def _load(self) -> None:
+    def _load(self, strict: bool = True) -> None:
+        """Read the ELF's sections. Not ``strict`` (on first load), an ELF that can't be read, such
+        as one not found, leaves the MCU without one and notes why in ``elf_error``: the link still
+        opens so the console works, and this MCU's reads and writes are refused (rani, 2026-12-27)."""
         cfg = self._cfg
-        self.elf: ElfInfo | None = load_elf_sections(cfg.elf) if cfg.elf else None
+        self.elf: ElfInfo | None = None
+        if cfg.elf:
+            try:
+                self.elf = load_elf_sections(cfg.elf)
+                self.elf_error = None
+            except ConfigError as e:
+                if strict:
+                    raise
+                self.elf_error = str(e)
+                log.warning("MCU %s: %s", cfg.name, e)
         self.byte_order = cfg.byte_order or (self.elf.byte_order if self.elf else self._profile.byte_order)
         if self.byte_order not in ("little", "big"):
             raise ConfigError(f"MCU {self.name}: byte_order must be little or big")
@@ -219,14 +233,14 @@ class Mcu:
 
     def reload(self) -> bool:
         """Load the ELF again. On failure (a half-written file) keep the old one and return False."""
-        old = (self.elf, self.byte_order, self.memory, self._symbols, self._stamp)
+        old = (self.elf, self.byte_order, self.memory, self._symbols, self._stamp, self.elf_error)
         try:
             self._load()
             if self.elf is not None:
                 self._symbols = load_symbols(self.elf.path)
         except ConfigError as e:
             log.warning("MCU %s: cannot reload %s yet: %s", self.name, self._cfg.elf, e)
-            self.elf, self.byte_order, self.memory, self._symbols, self._stamp = old
+            self.elf, self.byte_order, self.memory, self._symbols, self._stamp, self.elf_error = old
             self._failed_stamp = _stamp(self._cfg.elf)   # tried again when the file changes again
             return False
         log.info("MCU %s: reloaded %s", self.name, self._cfg.elf)
@@ -377,6 +391,10 @@ class Target:
                 m.identity, m.identity_stale = Identity(m.name, "unchecked", "memory access is off"), False
                 out.append(m.identity)
                 continue
+            if m.elf_error:
+                m.identity, m.identity_stale = Identity(m.name, "missing", m.elf_error), False
+                out.append(m.identity)
+                continue
             m.identity = self._identity(m)
             m.identity_stale = m.identity.status == "unread"   # try again when it answers
             if not keep_allowed:
@@ -511,6 +529,9 @@ class Target:
         if not self.memory_access:
             raise MemoryOff(f"MCU {m.name}: memory access is off; only console commands are sent "
                             "(turn it on in Target > Memory access)")
+        if m.elf_error:   # refused before the memory map, which lacks the ELF's sections then
+            raise ElfMissing(f"MCU {m.name}: reads and writes are refused because its ELF can't be read "
+                             f"({m.elf_error}); console commands still work. Fix the path in Target > MCUs")
         try:
             return m.memory.check_aligned(addr, size, self.align, write)
         except AccessRefused as e:
