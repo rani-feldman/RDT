@@ -1059,12 +1059,11 @@ rani chose layout C from the mockups on 2026-10-14 (thread "UI improvement ideas
 - **Open card:** one card is open at a time, showing **Variables** (a `SymbolBrowser` fixed to that MCU) and **Memory ranges** (its ELF sections plus `[[mcu.ranges]]`).
 - **Right-click:** **Check ELF again**, **MCUs and ELF files** and **Open in the memory view**.
 
-**Panel buttons.** `ModeBar`, at the left of the toolbar, has four buttons, **Watch**, **Scope**, **Memory** and **Console**. They first switched the window between four layouts (modes); rani then asked on 2026-10-14 for each to show or hide its own panel instead. `MainWindow.toggle_panel` does it, also from **View > Show or hide Watch** and so on (Ctrl+1 to Ctrl+4):
+**Panel buttons.** `ModeBar`, at the left of the toolbar, has five buttons, **Watch**, **Scope**, **Memory**, **Console** and **Target** (Target added at rani's request on 2026-12-27). They first switched the window between four layouts (modes); rani then asked on 2026-10-14 for each to show or hide its own panel instead. `MainWindow.toggle_panel` does it, also from **View > Show or hide Watch** and so on (Ctrl+1 to Ctrl+5):
 
-- **Watch** is the watch tabs (the central area), **Scope** the chart, **Memory** the memory view and **Console** the console.
+- **Watch** is the watch tabs (the central area), **Scope** the chart, **Memory** the memory view, **Console** the console and **Target** the MCU cards.
 - A button is pressed while its panel is shown. If the panel is behind another tab, the first press brings it to the front and the next press hides it (`_in_front`).
 - The panels start with the **Target** cards on the left, the watch tabs in the middle, and Chart, Console and Memory tabbed below. Every panel can be dragged to dock elsewhere, stacked as a tab, floated or resized.
-- **View > Show or hide Target** (Ctrl+5, rani asked 2026-12-27) shows or hides the MCU cards (named **View > Target** until rani asked on 2026-12-27 for the same wording as the entries above it).
 - **View > Save layout** (Ctrl+Shift+S) saves the layout at once. It is also saved on every button press and when RDT closes: `QMainWindow.saveState` as `session/layout` in `ui.toml`, and whether the watch tabs are shown as `session/watch_shown`. Both are state, so they are never exported (D-WSP-5).
 - **View > Reset layout** shows every panel again, where they start.
 

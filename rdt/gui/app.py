@@ -319,12 +319,14 @@ class ConnectionBar(QToolBar):
         return ConnectionConfig(kind, f"{host}:{self.port.value()}")
 
 
-PANELS = {"watch": "&Watch", "scope": "&Scope", "memory": "&Memory", "console": "&Console"}
-PANEL_DOCK = {"scope": "Chart", "memory": "Memory", "console": "Console"}   # Watch is the central watch tabs
+# Target (the MCU cards) is last, with its own button and Ctrl+5 like the others (rani, 2026-12-27).
+PANELS = {"watch": "&Watch", "scope": "&Scope", "memory": "&Memory", "console": "&Console", "target": "&Target"}
+PANEL_DOCK = {"scope": "Chart", "memory": "Memory", "console": "Console",
+              "target": "Target"}   # Watch is the central watch tabs
 
 
 class ModeBar(QToolBar):
-    """The panel buttons at the left of the toolbar: Watch, Scope, Memory, Console. Each one shows
+    """The panel buttons at the left of the toolbar: Watch, Scope, Memory, Console, Target. Each one shows
     or hides its own panel (GUI-14)."""
 
     def __init__(self, main):
@@ -666,10 +668,6 @@ class MainWindow(QMainWindow):
         m = self.menu_bar.addMenu("&View")
         for k, (name, text) in enumerate(PANELS.items(), start=1):
             action(m, f"Show or hide {text}", lambda _=False, n=name: self.toggle_panel(n), f"Ctrl+{k}")
-        target = self.docks["Target"].toggleViewAction()
-        target.setText("Show or hide Target")   # worded like the panel entries above (rani, 2026-12-27)
-        target.setShortcut("Ctrl+5")             # after their Ctrl+1 to Ctrl+4 (rani, 2026-12-27)
-        m.addAction(target)
         action(m, "&Save layout", self.save_layout, "Ctrl+Shift+S")
         action(m, "Reset layout", self.reset_layout)
         m.addSeparator()

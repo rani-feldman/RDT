@@ -9,7 +9,7 @@ section. RDT shows this file in **Help > Release notes**.
 
 ### New features
 
-- Ctrl+5 shows or hides the MCU cards (View > Show or hide Target).
+- A Target button beside Watch, Scope, Memory and Console (and Ctrl+5) shows or hides the MCU cards.
 
 ### Bug fixes
 
