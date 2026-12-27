@@ -37,7 +37,7 @@ The four buttons at the left of the toolbar each show or hide one panel (also **
 - **Memory** (Ctrl+3): the memory view.
 - **Console** (Ctrl+4): the SCPI console.
 
-A button is pressed while its panel is shown. A panel that sits behind another tab comes to the front when you press its button, and is hidden by the next press. Every panel can be moved (drag its title bar to dock it elsewhere, stack it as a tab or float it) and resized (drag the edge between panels). The **Target** panel with the MCU cards is shown or hidden from **View > Target**.
+A button is pressed while its panel is shown. A panel that sits behind another tab comes to the front when you press its button, and is hidden by the next press. Every panel can be moved (drag its title bar to dock it elsewhere, stack it as a tab or float it) and resized (drag the edge between panels). The **Target** panel with the MCU cards is shown or hidden from **View > Show or hide Target**.
 
 Polling, the chart and the CSV log keep running while a panel is hidden. The layout (which panels are shown, where they are and how big) is saved when you close RDT and each time you press a button; **View > Save layout** (Ctrl+Shift+S) saves it at once, and it is kept per user in `ui.toml`. **View > Reset layout** shows every panel again where it starts.
 

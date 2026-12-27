@@ -1266,6 +1266,8 @@ def test_panel_buttons(qtbot, win):
     btn["scope"].click()                       # the chart is in front of the console and memory tabs: hides
     assert win.docks["Chart"].isHidden() and not btn["scope"].isChecked()
     assert win.docks["Target"].isVisible() and win.watch_tabs.isVisible()
+    view = next(a.menu() for a in win.menu_bar.actions() if a.text() == "&View")
+    assert "Show or hide Target" in [a.text() for a in view.actions()]   # worded like the panel entries
     btn["scope"].click()
     qtbot.waitUntil(lambda: not win.docks["Chart"].isHidden() and btn["scope"].isChecked())
     btn["watch"].click()

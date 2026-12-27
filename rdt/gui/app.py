@@ -666,7 +666,9 @@ class MainWindow(QMainWindow):
         m = self.menu_bar.addMenu("&View")
         for k, (name, text) in enumerate(PANELS.items(), start=1):
             action(m, f"Show or hide {text}", lambda _=False, n=name: self.toggle_panel(n), f"Ctrl+{k}")
-        m.addAction(self.docks["Target"].toggleViewAction())
+        target = self.docks["Target"].toggleViewAction()
+        target.setText("Show or hide Target")   # worded like the panel entries above (rani, 2026-12-27)
+        m.addAction(target)
         action(m, "&Save layout", self.save_layout, "Ctrl+Shift+S")
         action(m, "Reset layout", self.reset_layout)
         m.addSeparator()
