@@ -112,7 +112,7 @@ Each requirement links to its design section.
 | SYM-6 | Loading a large ELF is fast after the first time | Done | [D-SYM-6](#d-sym-6-symbol-cache) |
 | SYM-7 | When an ELF is rebuilt, RDT reloads it and finds every watched item again by name (2026-10-05) | Done | [D-SYM-7](#d-sym-7-elf-rebuild-detection) |
 | SYM-8 | Check on connect that each ELF matches the firmware running on its MCU, and check again when the link or the MCU comes back, by the GNU build ID when the firmware has one, else by a sample of the flash image (the per-MCU identity variable was removed by rani on 2026-10-15). Show the result in the GUI, with the mismatch on the red error bar (GUI-10) while an MCU does not match, and refuse reads and writes to an MCU that does not match (2026-10-12, updated 2026-10-14 and 2026-10-15) | Done | [D-SYM-8](#d-sym-8-build-identity-check) |
-| SYM-9 | An ELF that can't be read, such as one not found at its path, doesn't stop Connect, so the console still works: that MCU's reads and writes are refused, the red error bar and its card say the ELF is not found, the other MCUs work as usual, and the ELF is picked up when the file appears (rani, 2026-12-27) | In review | [D-SYM-9](#d-sym-9-missing-elf) |
+| SYM-9 | An ELF that can't be read, such as one not found at its path, doesn't stop Connect, so the console still works: that MCU's reads and writes are refused, the red error bar and its card say the ELF is not found, the other MCUs work as usual, and the ELF is picked up when the file appears (rani, 2026-12-27; PR #167) | Done | [D-SYM-9](#d-sym-9-missing-elf) |
 
 ### 2.6 Memory access
 
