@@ -287,7 +287,7 @@ Items close together on the same MCU are read in one command, so they come from 
 
 ### Chart, statistics and CSV log
 
-**Chart.** Press **Scope** (Ctrl+2) to show the chart. Add values by right-click > **Add to chart**, by selecting rows and pressing Ctrl+G, with the hover wave button, or by dragging them onto the chart. Values from any MCU can share it, each drawn in its MCU's colour.
+**Chart.** Press **Scope** (Ctrl+3) to show the chart. Add values by right-click > **Add to chart**, by selecting rows and pressing Ctrl+G, with the hover wave button, or by dragging them onto the chart. Values from any MCU can share it, each drawn in its MCU's colour.
 
 - **Window** sets how much time is shown (1 s to 10 min); each signal keeps the last 10 minutes.
 - **Pause** (Space) freezes the view while data keeps coming in; dragging or zooming pauses too. **Run** goes back to following.
@@ -304,7 +304,7 @@ Items close together on the same MCU are read in one command, so they come from 
 
 ![The memory view](images/manual-memory-view.png)
 
-Press **Memory** (Ctrl+3). Choose the MCU, type an address (`0x20000000`) or a variable name (`motor`), set the length, and press **Read**. Tick **Refresh** to read again at the global polling interval.
+Press **Memory** (Ctrl+4). Choose the MCU, type an address (`0x20000000`) or a variable name (`motor`), set the length, and press **Read**. Tick **Refresh** to read again at the global polling interval.
 
 - Right-click the dump to change how cells show: **Unsigned** or **Signed** **Char** (8 bits), **Short** (16), **Int** or **Long** (32), in hex or with **Decimal** ticked; **Ascii**; **Float**; **Double**. The default is the plain hex bytes with an ASCII column. The choice is remembered.
 - Double-click a cell, type a new value in the shown format, and press Enter to write it.
@@ -314,7 +314,7 @@ Press **Memory** (Ctrl+3). Choose the MCU, type an address (`0x20000000`) or a v
 
 ![The SCPI console](images/manual-console.png)
 
-Press **Console** (Ctrl+4). The console is a terminal, dark or light with the theme: each line has its time, a tag (`TX` sent, `RX` reply, `ERR` error, `SYS` RDT's own notes) and the text. Type a command on the last line, after the prompt (`COM3 >`), and press Enter.
+Press **Console** (Ctrl+5). The console is a terminal, dark or light with the theme: each line has its time, a tag (`TX` sent, `RX` reply, `ERR` error, `SYS` RDT's own notes) and the text. Type a command on the last line, after the prompt (`COM3 >`), and press Enter.
 
 - A command whose header ends in `?` waits for a reply. A failed command gets no reply, so it shows `(no reply)`; type `SYST:ERR?` to read why from the firmware's error queue.
 - As you type, a list of matching commands from your history and the known commands opens, with the best match in grey after the cursor. → takes the grey text; ↑ and ↓ move in the list; Tab or Enter takes the highlighted command; Esc closes the list.
@@ -330,7 +330,7 @@ The console can be used while polling runs. Sending is disabled unless the link 
 
 ### Layout, themes and settings
 
-- **Panels:** the **Target**, **Watch**, **Scope**, **Memory** and **Console** buttons (Ctrl+5, then Ctrl+1 to Ctrl+4) show or hide their panels; Target is the MCU cards. Drag a panel's title bar to dock it elsewhere, stack it as a tab or float it. The layout is saved when you close RDT; **View > Save layout** (Ctrl+Shift+S) saves it at once and **View > Reset layout** puts every panel back.
+- **Panels:** the **Target**, **Watch**, **Scope**, **Memory** and **Console** buttons (Ctrl+1 to Ctrl+5) show or hide their panels; Target is the MCU cards. Drag a panel's title bar to dock it elsewhere, stack it as a tab or float it. The layout is saved when you close RDT; **View > Save layout** (Ctrl+Shift+S) saves it at once and **View > Reset layout** puts every panel back.
 - **View > Theme:** System, Light, Dark, Studio dark, Islands, Instrument or Light pro. In Studio dark the panel buttons become an icon strip down the left edge.
 - **View > Density:** Compact rows or Comfortable rows.
 
@@ -361,8 +361,7 @@ The theme, density, console text size, memory view format and layout are kept pe
 | Ctrl+L | Log to CSV |
 | Ctrl+M | Memory access on or off |
 | Ctrl+T | Statistics columns |
-| Ctrl+1 to Ctrl+4 | Show or hide Watch, Scope, Memory, Console |
-| Ctrl+5 | Show or hide Target (the MCU cards) |
+| Ctrl+1 to Ctrl+5 | Show or hide Target (the MCU cards), Watch, Scope, Memory, Console |
 | Ctrl+Shift+T | New watch tab |
 | Ctrl+PgDown / Ctrl+PgUp | Next / previous watch tab |
 | Delete | Remove the selected items |

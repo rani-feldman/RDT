@@ -1268,7 +1268,7 @@ def test_panel_buttons(qtbot, win):
     assert win.docks["Target"].isVisible() and win.watch_tabs.isVisible()
     view = next(a.menu() for a in win.menu_bar.actions() if a.text() == "&View")
     target = next(a for a in view.actions() if a.text() == "Show or hide &Target")   # worded like the panel entries
-    assert target.shortcut().toString() == "Ctrl+5" and view.actions()[0] is target   # first, as rani asked
+    assert target.shortcut().toString() == "Ctrl+1" and view.actions()[0] is target   # first, as rani asked
     assert list(btn) == ["target", "watch", "scope", "memory", "console"]
     btn["target"].click()                      # the Target button hides and shows the MCU cards
     assert win.docks["Target"].isHidden() and not btn["target"].isChecked()
@@ -1278,7 +1278,7 @@ def test_panel_buttons(qtbot, win):
     qtbot.waitUntil(lambda: not win.docks["Chart"].isHidden() and btn["scope"].isChecked())
     btn["watch"].click()
     assert win.watch_tabs.isHidden() and not btn["watch"].isChecked()
-    shortcut = next(a for a in win.findChildren(QAction) if a.shortcut().toString() == "Ctrl+4")
+    shortcut = next(a for a in win.findChildren(QAction) if a.shortcut().toString() == "Ctrl+5")
     shortcut.trigger()                         # Console is behind the chart: comes to the front
     qtbot.waitUntil(lambda: btn["console"].isChecked() and not win.docks["Console"].visibleRegion().isEmpty())
     shortcut.trigger()

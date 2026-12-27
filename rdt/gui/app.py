@@ -319,10 +319,10 @@ class ConnectionBar(QToolBar):
         return ConnectionConfig(kind, f"{host}:{self.port.value()}")
 
 
-# Target (the MCU cards) has its own button like the others and comes first (rani, 2026-12-27). It
-# takes Ctrl+5 so the shortcuts the others have had since GUI-14 stay as they were.
+# Target (the MCU cards) has its own button like the others and comes first; the shortcuts follow
+# the order, Ctrl+1 (Target) to Ctrl+5 (Console) (rani, 2026-12-27).
 PANELS = {"target": "&Target", "watch": "&Watch", "scope": "&Scope", "memory": "&Memory", "console": "&Console"}
-PANEL_KEY = {"target": "Ctrl+5", "watch": "Ctrl+1", "scope": "Ctrl+2", "memory": "Ctrl+3", "console": "Ctrl+4"}
+PANEL_KEY = {name: f"Ctrl+{k}" for k, name in enumerate(PANELS, start=1)}
 PANEL_DOCK = {"scope": "Chart", "memory": "Memory", "console": "Console",
               "target": "Target"}   # Watch is the central watch tabs
 
