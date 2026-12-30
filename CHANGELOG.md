@@ -9,6 +9,12 @@ section. RDT shows this file in **Help > Release notes**.
 
 ### New features
 
+### Bug fixes
+
+## 1.1.3 (2026-12-30)
+
+### New features
+
 - A Target button before Watch, Scope, Memory and Console shows or hides the MCU cards. The panel shortcuts now follow the buttons: Ctrl+1 Target, Ctrl+2 Watch, Ctrl+3 Scope, Ctrl+4 Memory, Ctrl+5 Console.
 
 ### Bug fixes
