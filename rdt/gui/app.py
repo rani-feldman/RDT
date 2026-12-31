@@ -19,7 +19,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QFileDialog, QLabel,
-    QLineEdit, QMainWindow, QMessageBox, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QToolBar,
+    QLineEdit, QMainWindow, QMessageBox, QProgressDialog, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QToolBar,
     QButtonGroup, QHBoxLayout, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
 from shiboken6 import Shiboken
@@ -578,6 +578,8 @@ class MainWindow(QMainWindow):
         self.update_label = QLabel()  # "RDT 1.1.0 is available": opens what changed (INS-9)
         self._latest_release = None
         self._update_dialog = None
+        self._installer = None       # the setup's download while it runs (INS-19)
+        self._installing = None      # the downloaded setup, run once RDT has closed
         self.update_label.linkActivated.connect(lambda _url: self.show_update_dialog())
         self.update_label.hide()
         self.statusBar().addPermanentWidget(self.update_label)
@@ -797,8 +799,77 @@ class MainWindow(QMainWindow):
                 return dlg
             dlg.close()
         dlg = self._update_dialog = helpmenu.UpdateDialog(self, release)
+        dlg.install.connect(self.install_update)
         dlg.show()
         return dlg
+
+    # --- installing an update (INS-19) ---------------------------------------------------------
+
+    def install_update(self, release) -> bool:
+        """Install now: save or drop unsaved changes as on closing, download the setup with a
+        progress bar, then close RDT and run the setup, which opens RDT again (rani, 2026-12-31).
+        False when the user cancels or the download fails; RDT then stays as it was."""
+        if self._installer is not None:
+            return False
+        if not self._maybe_save():
+            return False
+        if self._update_dialog is not None and Shiboken.isValid(self._update_dialog):
+            self._update_dialog.close()
+        progress = QProgressDialog(f"Downloading RDT {release.version}...", "Cancel", 0, 0, self)
+        progress.setWindowTitle("Install update")
+        progress.setWindowModality(Qt.WindowModal)
+        progress.setMinimumDuration(0)
+        progress.setAutoClose(False)
+        progress.setAutoReset(False)
+        job = self._installer = helpmenu.InstallerDownload(self, release.version)
+
+        def advanced(done: int, total: int) -> None:
+            if total:
+                progress.setMaximum(total)
+                progress.setValue(min(done, total))
+            progress.setLabelText(f"Downloading RDT {release.version}... {done / 1e6:.1f} MB"
+                                  + (f" of {total / 1e6:.1f} MB" if total else ""))
+
+        def failed(message: str) -> None:
+            self._installer = None
+            progress.close()
+            if message:
+                self.status(message, error=True)
+
+        def downloaded(path) -> None:
+            progress.setLabelText(f"Installing RDT {release.version}. RDT will open again when it is done.")
+            progress.setCancelButton(None)
+            self._installing = path
+            self.close()
+            if self.isVisible():       # the close was refused: drop the update
+                self._installing = self._installer = None
+                progress.close()
+
+        job.progress.connect(advanced)
+        job.failed.connect(failed)
+        job.finished.connect(downloaded)
+        progress.canceled.connect(job.cancel)
+        job.start()
+        progress.show()
+        return True
+
+    def _run_installer(self, path) -> None:
+        """Last step of closing for an update: free RDT's mutex so the setup doesn't stop to ask
+        for RDT to be closed, then start the setup on its own."""
+        app = QApplication.instance()
+        mutex = getattr(app, "_mutex", None)
+        if mutex:
+            try:
+                import ctypes
+                ctypes.windll.kernel32.CloseHandle(mutex)
+            except Exception:
+                pass
+            app._mutex = None
+        try:
+            updates.launch_installer(path)
+        except OSError as e:
+            QMessageBox.critical(None, "Install update",
+                                 f"Could not start the setup: {e}\n\nRun it yourself: {path}")
 
     def show_shortcuts(self) -> QDialog:
         dlg = QDialog(self)
@@ -1226,7 +1297,8 @@ class MainWindow(QMainWindow):
         return True
 
     def closeEvent(self, event) -> None:
-        if not self._maybe_save():
+        # an update already asked to save before downloading (install_update)
+        if self._installing is None and not self._maybe_save():
             event.ignore()
             return
         self.save_layout()
@@ -1237,6 +1309,8 @@ class MainWindow(QMainWindow):
         self.hide()              # gone at once, even while shutdown waits for a long job (M7)
         self.device.shutdown()
         event.accept()
+        if self._installing is not None:
+            self._run_installer(self._installing)
 
     # --- connection --------------------------------------------------------------------------
 

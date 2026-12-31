@@ -66,10 +66,14 @@ def about(parent) -> QMessageBox:
 
 
 class UpdateDialog(QDialog):
-    """"RDT X.Y.Z is available": what changed since the running version, and a Download button that
-    opens the release page."""
+    """"RDT X.Y.Z is available": what changed since the running version. An installed RDT gets an
+    Install now button that downloads and runs the setup (INS-19, rani 2026-12-31: "do not open
+    the github"); the portable zip and a source checkout keep the Download button that opens the
+    release page. ``install`` is emitted with the Release when Install now is pressed."""
 
-    def __init__(self, parent, release: updates.Release):
+    install = Signal(object)
+
+    def __init__(self, parent, release: updates.Release, can_install: bool | None = None):
         super().__init__(parent)
         self.release = release
         self.setWindowTitle("Update available")
@@ -82,12 +86,51 @@ class UpdateDialog(QDialog):
                                  f"What changed:\n\n{notes}")
         layout.addWidget(self.browser)
         buttons = QDialogButtonBox(QDialogButtonBox.Close)
-        download = buttons.addButton("Download", QDialogButtonBox.AcceptRole)
-        download.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(release.url)))
+        if can_install is None:
+            can_install = updates.installed_copy()
+        if can_install:
+            self.action = buttons.addButton("Install now", QDialogButtonBox.AcceptRole)
+            self.action.setToolTip("Download the setup, close RDT, install the update and open RDT again")
+            self.action.clicked.connect(lambda: self.install.emit(release))
+        else:
+            self.action = buttons.addButton("Download", QDialogButtonBox.AcceptRole)
+            self.action.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(release.url)))
+        self.action.setDefault(True)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
         self.setAttribute(Qt.WA_DeleteOnClose)
+
+
+class InstallerDownload(QObject):
+    """Runs ``updates.download_installer`` on a thread. ``progress`` carries (done, total) bytes,
+    ``finished`` the setup's path, ``failed`` a message for the user ("" when cancelled)."""
+
+    progress = Signal(int, int)
+    finished = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, parent, version: str):
+        super().__init__(parent)
+        self.version = version
+        self._cancel = False
+
+    def start(self) -> None:
+        threading.Thread(target=self._run, daemon=True, name="rdt-update-download").start()
+
+    def cancel(self) -> None:
+        self._cancel = True
+
+    def _run(self) -> None:
+        try:
+            path = updates.download_installer(self.version, progress=self.progress.emit,
+                                              cancelled=lambda: self._cancel)
+        except updates.Cancelled:
+            self.failed.emit("")
+        except updates.UpdateError as e:
+            self.failed.emit(str(e))
+        else:
+            self.finished.emit(path)
 
 
 class UpdateCheck(QObject):

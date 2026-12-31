@@ -79,6 +79,8 @@ Root: HKA; Subkey: "Software\Classes\RDT.Workspace\shell\open\command"; ValueTyp
 
 [Run]
 Filename: "{app}\{#ExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; RDT's own Install now runs this setup with /SILENT /RELAUNCH, and RDT opens again when it is done (INS-19)
+Filename: "{app}\{#ExeName}"; Flags: nowait; Check: Relaunch
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\examples"
@@ -115,6 +117,12 @@ begin
     if NA < NB then Result := -1
     else if NA > NB then Result := 1;
   end;
+end;
+
+{ /RELAUNCH on the command line: RDT started this setup to update itself (INS-19) }
+function Relaunch(): Boolean;
+begin
+  Result := Pos('/RELAUNCH', Uppercase(GetCmdTail())) > 0;
 end;
 
 { Installing an older version over a newer one warns, then lets you go on (INS-3) }

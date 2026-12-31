@@ -16,6 +16,7 @@ section. RDT shows this file in **Help > Release notes**.
 ### New features
 
 - A Target button before Watch, Scope, Memory and Console shows or hides the MCU cards. The panel shortcuts now follow the buttons: Ctrl+1 Target, Ctrl+2 Watch, Ctrl+3 Scope, Ctrl+4 Memory, Ctrl+5 Console.
+- When a new version is out, **Install now** in the Update available window downloads it, closes RDT, installs it with a progress window and opens RDT again, without going to GitHub. The portable zip copy still has Download.
 
 ### Bug fixes
 

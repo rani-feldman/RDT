@@ -16,16 +16,31 @@ GUI can show what changed.
     if latest and is_newer(latest.version, __version__): ...
 
 Any failure (no network, a proxy, GitHub down) gives None and the GUI says nothing.
+
+An installed RDT can also install the update itself (INS-19, rani 2026-12-31): it downloads the
+release's setup exe and SHA256SUMS.txt from the release's download links (plain github.com URLs,
+not the API), refuses the file unless its SHA-256 matches, and runs the setup with no questions;
+the setup reopens RDT when it is done.
+
+    path = download_installer("1.2.0", progress=lambda done, total: ...)   # raises UpdateError
+    launch_installer(path)                                                 # then RDT quits
 """
 
 from __future__ import annotations
 
+import hashlib
+import os
 import re
+import subprocess
+import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, replace
 from datetime import date
+from pathlib import Path
+from typing import Callable
 
 from ._version import __version__
 
@@ -33,7 +48,9 @@ REPO = "rani-feldman/rdt"
 RELEASES_URL = f"https://github.com/{REPO}/releases"
 LATEST_URL = f"{RELEASES_URL}/latest"     # redirects to {RELEASES_URL}/tag/vX.Y.Z
 CHANGELOG_URL = "https://raw.githubusercontent.com/" + REPO + "/{tag}/CHANGELOG.md"
+DOWNLOAD_URL = RELEASES_URL + "/download/v{version}/{name}"
 TIMEOUT_S = 5
+DOWNLOAD_TIMEOUT_S = 30   # per network read while downloading the setup, not for the whole file
 
 
 @dataclass(frozen=True)
@@ -154,3 +171,107 @@ class _KeepRedirect(urllib.request.HTTPRedirectHandler):
 
 
 _no_redirect = urllib.request.build_opener(_KeepRedirect)
+
+
+# --- installing the update (INS-19) -------------------------------------------------------------
+
+class UpdateError(Exception):
+    """The update could not be downloaded or checked; the message is for the user."""
+
+
+class Cancelled(UpdateError):
+    pass
+
+
+def installer_name(version: str) -> str:
+    return f"RDT-Setup-{version}.exe"
+
+
+def installed_copy(executable: str | None = None) -> bool:
+    """Whether this RDT was installed by the setup, so the setup can update it in place: a frozen
+    exe with the setup's uninstaller beside it. The portable zip and a source checkout have none."""
+    if executable is None:
+        if not getattr(sys, "frozen", False):
+            return False
+        executable = sys.executable
+    return sys.platform == "win32" and (Path(executable).parent / "unins000.exe").is_file()
+
+
+def expected_sha256(sums: str, name: str) -> str | None:
+    """The SHA-256 that SHA256SUMS.txt ("<hex>  <file name>" per line) gives for name."""
+    for line in sums.splitlines():
+        parts = line.strip().split()
+        if len(parts) == 2 and parts[1].lstrip("*") == name and re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+            return parts[0].lower()
+    return None
+
+
+def download_installer(version: str, progress: Callable[[int, int], None] | None = None,
+                       cancelled: Callable[[], bool] | None = None, folder: Path | None = None) -> Path:
+    """Download RDT-Setup-<version>.exe into folder (a temporary folder by default) and return its
+    path once its SHA-256 matches the release's SHA256SUMS.txt. progress(done, total) is called as
+    bytes arrive (total 0 when unknown); cancelled() is asked between reads. Raises UpdateError."""
+    if parse_version(version) is None:
+        raise UpdateError(f"{version!r} is not a version")
+    name = installer_name(version)
+    sums = _get(DOWNLOAD_URL.format(version=version, name="SHA256SUMS.txt"), 100_000).decode("ascii", "replace")
+    expected = expected_sha256(sums, name)
+    if expected is None:
+        raise UpdateError(f"The release has no checksum for {name}.")
+    folder = Path(folder or tempfile.mkdtemp(prefix="rdt-update-"))
+    path = folder / name
+    digest = hashlib.sha256()
+    req = urllib.request.Request(DOWNLOAD_URL.format(version=version, name=name),
+                                 headers={"User-Agent": f"RDT/{__version__}"})
+    try:
+        with urllib.request.urlopen(req, timeout=DOWNLOAD_TIMEOUT_S) as r, open(path, "wb") as f:
+            total = int(r.headers.get("Content-Length") or 0)
+            done = 0
+            while True:
+                if cancelled and cancelled():
+                    raise Cancelled("Cancelled.")
+                chunk = r.read(256 * 1024)
+                if not chunk:
+                    break
+                f.write(chunk)
+                digest.update(chunk)
+                done += len(chunk)
+                if progress:
+                    progress(done, total)
+    except UpdateError:
+        path.unlink(missing_ok=True)
+        raise
+    except Exception as e:
+        path.unlink(missing_ok=True)
+        raise UpdateError(f"Could not download {name}: {e}") from e
+    if digest.hexdigest() != expected:
+        path.unlink(missing_ok=True)
+        raise UpdateError(f"The downloaded {name} does not match the release's checksum, so it was not run.")
+    return path
+
+
+def _get(url: str, limit: int) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": f"RDT/{__version__}"})
+    try:
+        with urllib.request.urlopen(req, timeout=DOWNLOAD_TIMEOUT_S) as r:
+            return r.read(limit)
+    except Exception as e:
+        raise UpdateError(f"Could not read {url.rsplit('/', 1)[-1]} from the release: {e}") from e
+
+
+def installer_args(path: Path) -> list[str]:
+    """The setup's command line: a progress window and no questions (/SILENT), the tasks chosen at
+    the last install kept, and /RELAUNCH so it starts RDT again when it is done (rdt.iss). The log
+    goes beside the setup, for when something fails."""
+    return [str(path), "/SILENT", "/NORESTART", "/RELAUNCH", f"/LOG={path.with_suffix('.log')}"]
+
+
+def launch_installer(path: Path) -> None:
+    """Start the setup on its own, so it keeps running after RDT exits. The caller releases RDT's
+    mutex first and quits straight after: a setup that still finds the mutex stops to ask for RDT
+    to be closed, and files still in use are closed by the setup's Restart Manager."""
+    flags = 0
+    if sys.platform == "win32":
+        flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+    subprocess.Popen(installer_args(path), close_fds=True, creationflags=flags, cwd=str(path.parent),
+                     env=os.environ.copy())
