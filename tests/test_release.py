@@ -257,3 +257,96 @@ def test_fetch_latest_adds_the_changes_when_newer(monkeypatch):
 def test_changelog_comes_from_the_tag_not_the_api():
     url = updates.CHANGELOG_URL.format(tag="v1.2.0")
     assert url == "https://raw.githubusercontent.com/rani-feldman/rdt/v1.2.0/CHANGELOG.md"
+
+
+# --- installing the update (INS-19) ------------------------------------------------------------
+
+import hashlib  # noqa: E402
+import io  # noqa: E402
+
+
+def test_expected_sha256_reads_the_release_sums():
+    h = "ab" * 32
+    sums = f"{'cd' * 32}  RDT-1.2.0-portable.zip\n{h.upper()}  RDT-Setup-1.2.0.exe\n"
+    assert updates.expected_sha256(sums, "RDT-Setup-1.2.0.exe") == h
+    assert updates.expected_sha256(sums, "RDT-Setup-9.9.9.exe") is None
+    assert updates.expected_sha256("nonsense  RDT-Setup-1.2.0.exe", "RDT-Setup-1.2.0.exe") is None
+
+
+class _Reply(io.BytesIO):
+    def __init__(self, data):
+        super().__init__(data)
+        self.headers = {"Content-Length": str(len(data))}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.close()
+
+
+def _serve(monkeypatch, files):
+    asked = []
+
+    def urlopen(req, timeout=None):
+        url = req.full_url
+        asked.append(url)
+        name = url.rsplit("/", 1)[-1]
+        if name not in files:
+            raise OSError("404")
+        return _Reply(files[name])
+    monkeypatch.setattr(updates.urllib.request, "urlopen", urlopen)
+    return asked
+
+
+def test_download_installer_checks_the_checksum(monkeypatch, tmp_path):
+    setup = b"MZ" + b"x" * 600_000
+    sums = f"{hashlib.sha256(setup).hexdigest()}  RDT-Setup-1.2.0.exe\n".encode()
+    asked = _serve(monkeypatch, {"SHA256SUMS.txt": sums, "RDT-Setup-1.2.0.exe": setup})
+    seen = []
+    path = updates.download_installer("1.2.0", progress=lambda d, t: seen.append((d, t)), folder=tmp_path)
+    assert path.read_bytes() == setup and seen[-1] == (len(setup), len(setup))
+    # the release's own download links on github.com, never the API
+    assert asked == [f"https://github.com/rani-feldman/rdt/releases/download/v1.2.0/{n}"
+                     for n in ("SHA256SUMS.txt", "RDT-Setup-1.2.0.exe")]
+
+
+def test_download_installer_refuses_a_file_that_does_not_match(monkeypatch, tmp_path):
+    sums = f"{'0' * 64}  RDT-Setup-1.2.0.exe\n".encode()
+    _serve(monkeypatch, {"SHA256SUMS.txt": sums, "RDT-Setup-1.2.0.exe": b"tampered"})
+    with pytest.raises(updates.UpdateError, match="does not match"):
+        updates.download_installer("1.2.0", folder=tmp_path)
+    assert not (tmp_path / "RDT-Setup-1.2.0.exe").exists()
+
+
+def test_download_installer_needs_a_checksum_and_can_be_cancelled(monkeypatch, tmp_path):
+    _serve(monkeypatch, {"SHA256SUMS.txt": b"", "RDT-Setup-1.2.0.exe": b"x"})
+    with pytest.raises(updates.UpdateError, match="no checksum"):
+        updates.download_installer("1.2.0", folder=tmp_path)
+    sums = f"{hashlib.sha256(b'x').hexdigest()}  RDT-Setup-1.2.0.exe\n".encode()
+    _serve(monkeypatch, {"SHA256SUMS.txt": sums, "RDT-Setup-1.2.0.exe": b"x"})
+    with pytest.raises(updates.Cancelled):
+        updates.download_installer("1.2.0", cancelled=lambda: True, folder=tmp_path)
+    assert not (tmp_path / "RDT-Setup-1.2.0.exe").exists()
+    _serve(monkeypatch, {})
+    with pytest.raises(updates.UpdateError, match="SHA256SUMS"):
+        updates.download_installer("1.2.0", folder=tmp_path)
+
+
+def test_installer_runs_silently_and_reopens_rdt(tmp_path):
+    args = updates.installer_args(tmp_path / "RDT-Setup-1.2.0.exe")
+    assert {"/SILENT", "/RELAUNCH", "/NORESTART"} <= set(args)
+    assert "/VERYSILENT" not in args    # the progress window shows (rani, 2026-12-31)
+    iss = (ROOT / "packaging" / "rdt.iss").read_text()
+    assert "Check: Relaunch" in iss and "'/RELAUNCH'" in iss
+
+
+def test_only_an_installed_copy_installs_updates(tmp_path, monkeypatch):
+    exe = tmp_path / "rdt-gui.exe"
+    exe.write_bytes(b"")
+    monkeypatch.setattr(updates.sys, "platform", "win32")
+    assert not updates.installed_copy(str(exe))           # the portable zip has no uninstaller
+    (tmp_path / "unins000.exe").write_bytes(b"")
+    assert updates.installed_copy(str(exe))
+    monkeypatch.delattr(updates.sys, "frozen", raising=False)
+    assert not updates.installed_copy()                   # a source checkout

@@ -185,3 +185,60 @@ def test_media_open_from_the_installed_copy(monkeypatch, tmp_path):
         "https://github.com/rani-feldman/rdt/blob/main/docs/media/rdt-presentation.pdf")
     (media / "rdt-presentation.pdf").write_bytes(b"pdf")
     assert appfiles.media_url("presentation") == (media / "rdt-presentation.pdf").as_uri()
+
+
+# --- Install now (INS-19) ----------------------------------------------------------------------
+
+def test_update_dialog_offers_install_only_for_an_installed_copy(win):
+    release = updates.Release("999.0.0", "https://example/r", "## 999.0.0\n\n- More.")
+    installed = helpmenu.UpdateDialog(win, release, can_install=True)
+    portable = helpmenu.UpdateDialog(win, release, can_install=False)
+    assert installed.action.text() == "Install now" and portable.action.text() == "Download"
+    got = []
+    installed.install.connect(got.append)
+    installed.action.click()
+    assert got == [release]
+    installed.close()
+    portable.close()
+
+
+def _fake_download(monkeypatch, tmp_path, result):
+    def download(version, progress=None, cancelled=None, folder=None):
+        progress(5, 10)
+        if isinstance(result, Exception):
+            raise result
+        path = tmp_path / updates.installer_name(version)
+        path.write_bytes(b"setup")
+        return path
+    monkeypatch.setattr(updates, "download_installer", download)
+
+
+def test_install_now_closes_rdt_and_runs_the_setup(win, qtbot, monkeypatch, tmp_path):
+    _fake_download(monkeypatch, tmp_path, None)
+    launched = []
+    monkeypatch.setattr(updates, "launch_installer", launched.append)
+    win.show()
+    assert win.install_update(updates.Release("999.0.0", "https://example/r"))
+    qtbot.waitUntil(lambda: bool(launched), timeout=3000)
+    assert launched == [tmp_path / "RDT-Setup-999.0.0.exe"] and not win.isVisible()
+
+
+def test_install_now_asks_to_save_first_and_cancel_keeps_rdt(win, monkeypatch, tmp_path):
+    _fake_download(monkeypatch, tmp_path, None)
+    started = []
+    monkeypatch.setattr(helpmenu.InstallerDownload, "start", lambda self: started.append(1))
+    win.dirty = True
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.Cancel)
+    assert not win.install_update(updates.Release("999.0.0", "https://example/r"))
+    assert not started
+
+
+def test_a_failed_download_shows_why_and_keeps_rdt_open(win, qtbot, monkeypatch, tmp_path):
+    _fake_download(monkeypatch, tmp_path, updates.UpdateError("checksum does not match"))
+    launched = []
+    monkeypatch.setattr(updates, "launch_installer", launched.append)
+    win.show()
+    win.install_update(updates.Release("999.0.0", "https://example/r"))
+    qtbot.waitUntil(lambda: win._installer is None, timeout=3000)
+    assert win.isVisible() and not launched
+    assert "checksum" in win.banner.error
